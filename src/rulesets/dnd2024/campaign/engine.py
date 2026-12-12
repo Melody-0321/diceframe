@@ -390,7 +390,7 @@ class Dnd2024CampaignEngine:
                 "type": "rules.option.set",
                 "label": "Set table rules",
                 "expected_version": version,
-                "options": deepcopy(rules_options_view(instance)),
+                "options": deepcopy(rules_options_view(instance, state)),
                 "locked": (
                     isinstance(combat, dict)
                     and str(combat.get("status") or "") == "active"
@@ -787,7 +787,7 @@ class Dnd2024CampaignEngine:
         campaign["session_zero_defaults"] = self.default_agreement()
         # 本桌开着的规则是公共事实，不是 GM 的私有状态：玩家看不到它，就只能
         # 从"为什么这次有优势"里猜，而猜出来的结论通常比真相难听。
-        campaign["rules_options"] = rules_options_view(instance)
+        campaign["rules_options"] = rules_options_view(instance, state)
         return campaign
 
     def _adventure_binding_event(self, instance: Any) -> dict[str, Any]:

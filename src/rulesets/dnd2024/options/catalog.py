@@ -28,9 +28,9 @@ class RulesOptionEntry(TypedDict):
 
     ``values`` is the full vocabulary the rule language defines; ``supported``
     is the subset this build accepts on write.  The two differ when a value is
-    legal in principle but not implemented yet (``bonus_die``), or when the
-    state model cannot express the predicate at all (``opposite_sides`` on a
-    scalar-distance field).
+    legal in principle but not implemented yet (``opposite_sides``: the state
+    model cannot express the predicate at all, so writing it is refused rather
+    than silently accepted and never applied).
     """
 
     key: str

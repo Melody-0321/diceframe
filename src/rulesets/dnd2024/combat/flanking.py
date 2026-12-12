@@ -164,13 +164,13 @@ def flanking_bonus_rolls(
         engine, instance, combat, actor, target, melee=melee, options=values,
     ):
         return []
-    die = values[FLANKING_DIE]
-    if die not in (4, 6, 8):
-        # 降级路径：目录不认这个面数时给默认骰，而不是抛错让整次攻击失败。
-        die = 4
+    # 到这里面数一定在 ``supported`` 里：``option_values`` 已按它归一，不认的
+    # 值在读路径就降级成默认了。在这里再兜一次底只会写出一条永远走不到的
+    # "降级路径"，让人以为还存在第二套判定。
+    die = int(values[FLANKING_DIE])
     return [{
-        "condition": "flanking", "die": int(die),
-        "roll": int(rng.randint(1, int(die))), "origin": "option",
+        "condition": "flanking", "die": die,
+        "roll": int(rng.randint(1, die)), "origin": "option",
     }]
 
 

@@ -60,7 +60,12 @@ def empty_options_state() -> dict[str, Any]:
 def raw_option_values(instance: Any) -> dict[str, Any]:
     """The stored overrides, without validation or degradation."""
 
-    state = ruleset_runtime.read_state(instance)
+    return raw_option_values_from_state(ruleset_runtime.read_state(instance))
+
+
+def raw_option_values_from_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Same as :func:`raw_option_values`, for a state the caller already read."""
+
     options = state.get("options")
     if not isinstance(options, dict):
         return {}
@@ -146,6 +151,14 @@ def degraded_options(instance: Any) -> list[str]:
     key it knows but whose stored value it no longer accepts.  Both keep the
     save openable and both must be shown to the table -- a rule that silently
     stopped applying is worse than one that visibly fell back.
+
+    Only the second shape is clearable through the intent surface.  Writing a
+    legal value drops the override (``apply_option_change`` removes the key
+    when it equals the default), but ``validate_option_change`` refuses a key
+    it does not know, so an unknown key left behind by a newer build keeps
+    being reported until something edits the save directly.  That asymmetry is
+    the point: the alternative is a write path that can be told to delete
+    arbitrary keys.
     """
 
     degraded: list[str] = []
@@ -163,7 +176,9 @@ def _entry(key: str) -> RulesOptionEntry:
         raise KeyError(f"unknown rules option: {key}") from None
 
 
-def rules_options_view(instance: Any) -> list[dict[str, Any]]:
+def rules_options_view(
+    instance: Any, state: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     """Every option as the table may see it: key, current value, and what else
     the catalog would accept.
 
@@ -172,9 +187,16 @@ def rules_options_view(instance: Any) -> list[dict[str, Any]]:
     is safe for the whole table.  "The GM turned something on" is not a secret
     -- an unexplained change to the numbers is what makes players suspect the
     engine is cheating on someone's behalf.
+
+    ``state`` is for a caller that already holds one: ``gameplay_view`` reads
+    the slot once and then builds this view, and reading it again here would
+    deep-copy the whole event ledger a second time for three small keys.
     """
 
-    stored = raw_option_values(instance)
+    stored = (
+        raw_option_values_from_state(state) if state is not None
+        else raw_option_values(instance)
+    )
     view: list[dict[str, Any]] = []
     for entry in CATALOG:
         usable = effective_value(entry, stored.get(entry["key"], entry["default"]))

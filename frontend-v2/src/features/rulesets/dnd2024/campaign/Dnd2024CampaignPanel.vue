@@ -123,7 +123,8 @@ const flankingModeValue = computed(() => String(
 ))
 const rulesSummary = computed(() => rulesOptions.value
   .filter(row => row.value !== row.default)
-  .map(row => `${optionKeyLabel(row.key)}：${optionValueLabel(row.value)}`)
+  // 分隔符跟语言走：全角冒号落进英文界面就是一句中文标点。
+  .map(row => `${optionKeyLabel(row.key)}${zh.value ? '：' : ': '}${optionValueLabel(row.value)}`)
   .join(' · '))
 const partyDecision = computed(() => campaign.value?.party_decision)
 const partyWindowOpen = computed(() => partyDecision.value?.status === 'open')
