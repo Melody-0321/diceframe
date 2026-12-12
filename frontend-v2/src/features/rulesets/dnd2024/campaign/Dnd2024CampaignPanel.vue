@@ -47,6 +47,7 @@ const proposal = reactive({
 })
 
 const copy = computed(() => zh.value ? {
+  rulesSeparator: '：',
   eyebrow: '新手护航 · 你现在只需要看这块', title: '当前冒险', standardEyebrow: '高级规则 · 标准模式', standardTitle: '当前对局', refresh: '刷新',
   loading: '正在同步战役状态…', sessionZero: '开团约定（Session 0）', sessionIntro: '先把题材、难度、安全边界和桌规说清楚；修改后需要所有玩家重新同意。',
   tone: '基调', difficulty: '难度', rating: '内容分级', minutes: '预计时长（分钟）', pvp: '玩家对抗',
@@ -69,6 +70,7 @@ const copy = computed(() => zh.value ? {
   quickStart: '采用推荐设置，立即开始', manualSetup: '手动设置 / 多人开团', multiplayerSteps: '多人开团需要：GM 提出约定 → 每位玩家点同意 → GM 锁定。界面会逐步显示当前该做的按钮。',
   tabProgress: '进展', tabRecords: '记录', tabRules: '桌规与托管', commitNow: '直接确认写入',
 } : {
+  rulesSeparator: ': ',
   eyebrow: 'New-player care · look here first', title: 'Current adventure', standardEyebrow: 'Advanced rules · Standard mode', standardTitle: 'Current game', refresh: 'Refresh',
   loading: 'Synchronizing campaign state…', sessionZero: 'Session 0 Agreement', sessionIntro: 'Agree on tone, difficulty, safety boundaries, and table rules first. Every revision needs fresh consent from all players.',
   tone: 'Tone', difficulty: 'Difficulty', rating: 'Content rating', minutes: 'Expected minutes', pvp: 'Player conflict',
@@ -123,8 +125,8 @@ const flankingModeValue = computed(() => String(
 ))
 const rulesSummary = computed(() => rulesOptions.value
   .filter(row => row.value !== row.default)
-  // 分隔符跟语言走：全角冒号落进英文界面就是一句中文标点。
-  .map(row => `${optionKeyLabel(row.key)}${zh.value ? '：' : ': '}${optionValueLabel(row.value)}`)
+  // 分隔符来自 copy：全角冒号硬编码在英文界面里就是一句中文标点（§10.5 棘轮也不许新增内联三元）。
+  .map(row => `${optionKeyLabel(row.key)}${copy.value.rulesSeparator}${optionValueLabel(row.value)}`)
   .join(' · '))
 const partyDecision = computed(() => campaign.value?.party_decision)
 const partyWindowOpen = computed(() => partyDecision.value?.status === 'open')
