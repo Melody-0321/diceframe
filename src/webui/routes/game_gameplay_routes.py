@@ -644,9 +644,12 @@ async def api_combat_scheduler_advance(request: web.Request) -> web.Response:
 async def api_say(request: web.Request) -> web.Response:
     """Record one spoken line without resolving, advancing, or consuming anything.
 
-    Speech is not a question: it reads no snapshot, so it is not gated on
-    ``_process_lock`` the way ``kp-question`` is. It only needs the normal write
-    gate, which the service takes.
+    Speech is not a question: ``kp-question`` reads a snapshot and refuses to
+    start while a round runs (``GAME_PROCESSING``), whereas a line spoken *during*
+    a round is the whole point of this channel. The service therefore never waits
+    on ``_process_lock`` to record the line -- it takes the write gate, appends,
+    and lets the round's own commit publish it. It only queues behind the lock to
+    save a line said when no round is running.
     """
 
     api = _get_api(request)
