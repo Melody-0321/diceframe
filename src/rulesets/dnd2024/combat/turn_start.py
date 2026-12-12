@@ -1,4 +1,8 @@
-"""Turn-start persistent-effect ticks, owned by the D&D combat authority.
+"""What happens at the start of a turn, and in what order.
+
+``resolution._turn_start_events`` is a schedule: every line in it is a thing
+whose *position* is its meaning.  This module holds the two halves of that
+schedule whose order is a rule rather than an implementation detail.
 
 Searing Smite is two payments in one spell: an extra 1d6 Fire on the hit, then
 "at the start of each of its turns ... 1d6 Fire damage and then a Constitution
@@ -20,9 +24,12 @@ turn, Thief's second turn) already funnels through
 of those paths silently misses it.
 
 The actor's own three registration-order effects (Survivor regen, Heroic
-Warrior, recharge) live here too, as one call: they are three lines whose only
-meaning is their order, and the two files that would otherwise hold them are
-already at the size ratchet.
+Warrior, recharge) live here for the same reason: their only meaning is their
+order, and they were three separate lines in a schedule that no longer has room
+for them -- ``resolution.py`` sits one line under the size ratchet (1961
+against a baseline of 1862 plus the 100-line slack).  That is not a licence to
+park unrelated code here: the next slice to touch that schedule has to extract
+something of its own.
 """
 
 from __future__ import annotations
@@ -30,8 +37,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 
-class CombatSpellTicksMixin:
-    """S0-SP8：持续效果在回合开始那一边的结算。"""
+class CombatTurnStartMixin:
+    """回合开始的顺序：这个生物自己的三件事，然后它身上还挂着什么。"""
 
     __slots__ = ()
 
