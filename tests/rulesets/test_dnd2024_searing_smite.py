@@ -289,6 +289,49 @@ def test_only_the_holder_turn_start_pays(sheet) -> None:
 
 
 # ---------------------------------------------------------------------------
+# the second hit
+# ---------------------------------------------------------------------------
+
+
+def test_a_second_smite_refreshes_the_burn_instead_of_stacking_it(sheet) -> None:
+    """One state, one escape roll -- so a re-hit may only refresh it.
+
+    ``ticks`` is a list because two Acid Arrows each pay: those rows are
+    one-shot coupons.  A ``persist`` row is a *state* -- one duration, one save
+    that clears all of it -- so stacking rows would weld "N payments, one save"
+    together: three hits would burn for 3d6 a turn and end on a single success.
+    The newest cast must still win on the dice, though: an upcast re-hit
+    changes what each turn costs, not how many burning states exist.
+    """
+
+    engine, instance = _setup(sheet)
+    _start(engine, instance, enemies=[_enemy(hp=80)])
+    rolls = Rolls(d20=1, d6=1)  # the save keeps failing; every d6 shows one
+    _attack(engine, instance, MELEE, dice=[15, 1, 1, 1, 1], decline=False)
+    _cast(engine, instance, rolls, slot_level=1)
+    # The second smite has to wait for the caster's next turn: the spell spends
+    # a Bonus Action on the hit, so one turn cannot hold two of them.
+    _advance_to(engine, instance, "enemy:goblin-1", rolls)
+    events = _end_turn(engine, instance, "enemy:goblin-1", rolls)
+    assert _combat(instance)["economy"]["actor_id"] == "player:gm"
+    assert BURN in _conditions(instance, "enemy:goblin-1")  # it is still burning
+    _attack(engine, instance, MELEE, dice=[15, 1, 1, 1, 1], decline=False)
+    _cast(engine, instance, rolls, slot_level=2)
+
+    meta = _conditions(instance, "enemy:goblin-1")[BURN]
+    assert [(t["slot_level"], t["at"]) for t in meta["ticks"]] == [
+        (2, "holder_turn_start"),
+    ]
+    # One clock, not two: the newest cast owns the duration as well.
+    assert int(meta["turns_remaining"]) == 10
+
+    hp_before = _hp(instance, "enemy:goblin-1")
+    _advance_to(engine, instance, "enemy:goblin-1", rolls)
+    # 2d6 at slot 2, once.  Three would mean the level-1 row survived beside it.
+    assert hp_before - _hp(instance, "enemy:goblin-1") == 2
+
+
+# ---------------------------------------------------------------------------
 # resistance
 # ---------------------------------------------------------------------------
 

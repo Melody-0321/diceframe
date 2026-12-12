@@ -143,6 +143,21 @@ def stamp_persistent_effect(
             # S0-SP8：付完这一次之后条件还留不留。只在为真时写：`acid_arrow`
             # 的 tick 行因此仍是七个键，存档形状与行为都不变（缺键 = 付完即删）。
             row["persist"] = True
+            # 一条 `persist` 行不是"一次性付款凭据"，而是**一条状态**：同名
+            # 条件只有一个时长、一次豁免清空。让它按发数累积，就把"N 份伤害、
+            # 1 次豁免"焊在一起——三刀下去，每回合 3d6，而豁免成功一次全清。
+            # 所以同一时点上重掷只刷新（行被替换，`turns_remaining` 与槽位由
+            # 新事件整条覆盖），不叠层。`acid_arrow` 的行没有 `persist`，
+            # 两发酸液仍然各付各的：那才是凭据该有的样子。
+            edge = str(tick.get("at") or "")
+            pending = [
+                kept for kept in pending
+                if not (
+                    isinstance(kept, dict)
+                    and kept.get("persist")
+                    and kept.get("at") == edge
+                )
+            ]
         pending.append(row)
         applied["ticks"] = pending
     if (
